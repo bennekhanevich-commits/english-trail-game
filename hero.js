@@ -201,7 +201,10 @@ function buildHero(st) {
   }
 
   // ---- movement
-  const clips = {}; for (const n in J.clips) { const c = J.clips[n]; clips[n] = { ...c, tr: c.tr.map(([b, o]) => [b, new Int16Array(D.buf, o, c.n * 4)]), hip: new Int16Array(D.buf, c.hip, c.n * 3), w: n === 'idle' ? 1 : 0, ph: 0 }; }
+  const clips = {}; for (const n in J.clips) { const c = J.clips[n]; clips[n] = { ...c, tr: c.tr.map(([b, o]) => [b, new Int16Array(D.buf, o, c.n * 4)]), hip: new Int16Array(D.buf, c.hip, c.n * 3).slice(), w: n === 'idle' ? 1 : 0, ph: 0 }; }
+  for (const n in clips) { // a recorded run also travels forward; the world does the travelling here, so only the sway of each step is kept
+    const c = clips[n], h = c.hip, m = c.n - 1; for (const k of [0, 2]) { const per = (h[m * 3 + k] - h[k]) / m; if (Math.abs(per * c.n) > 1600) for (let i = 0; i < c.n; i++) h[i * 3 + k] -= per * (i - m / 2); }
+  }
   const reach = c => { // the phase where the legs are furthest apart: used while jumping
     let best = 0, ph = 0; const f = [bone(/(L_Foot|footL)$/), bone(/(R_Foot|footR)$/), bone(/(L_Hand|handL)$/)], a = v3(), b = v3(); for (let i = 0; i < c.n; i++) { for (const [k, q] of c.tr) bones[k].quaternion.set(q[i * 4], q[i * 4 + 1], q[i * 4 + 2], q[i * 4 + 3]).normalize(); rig.updateMatrixWorld(true); bones[f[0]].getWorldPosition(a); bones[child ? f[1] : f[2]].getWorldPosition(b); const d = Math.abs(a.z - b.z); if (d > best) { best = d; ph = i / c.n; } } bones.forEach((x, i) => x.quaternion.copy(rest[i])); return ph; };
   body.remove(rig); rig.updateMatrixWorld(true); clips.run.air = reach(clips.run); body.add(rig);
@@ -217,7 +220,7 @@ function buildHero(st) {
   // mode: idle | run | win ; v: speed factor ; air: 0..1 jump height phase
   root.userData.animate = (t, dt, mode, v, air, lean, calm) => {
     const run = mode === 'run', ease = 1 - Math.exp(-dt * 9), beat = child && mode === 'idle' && t % 8 > 1 && t % 8 < 1 + clips.wave.n / clips.wave.fps, now = run ? (clips.trot && v < .62 ? 'trot' : 'run') : mode === 'win' && clips.win ? 'win' : beat ? 'wave' : 'idle'; shade.material.opacity = air > 0 ? clamp(1 - air * .8, .15) : 1; shade.position.y = .012 - (root.position.y || 0) / L.k;
-    for (const n in clips) { const c = clips[n]; c.w += ((n === now ? 1 : 0) - c.w) * ease; if (n === 'run' && air > 0) { let d = (c.air - c.ph + 1.5) % 1 - .5; if (d < -.2) d += 1; c.ph = (c.ph + clamp(d, 0, dt * 2.4) + 1) % 1; } else if (n === 'run' || n === 'trot') c.ph = (c.ph + dt * (child ? .85 + v * .72 : n === 'trot' ? 1 + v * .9 : .75 + v * .6)) % 1; else if (n === 'wave') c.ph = beat ? (t % 8 - 1) / (c.n / c.fps) % 1 : c.ph; else c.ph = (c.ph + dt * c.fps / c.n) % 1; }
+    for (const n in clips) { const c = clips[n]; c.w += ((n === now ? 1 : 0) - c.w) * ease; if (n === 'run' && air > 0) { let d = (c.air - c.ph + 1.5) % 1 - .5; if (d < -.2) d += 1; c.ph = (c.ph + clamp(d, 0, dt * 2.4) + 1) % 1; } else if (n === 'run' || n === 'trot') c.ph = (c.ph + dt * (child ? .95 + v * .85 : n === 'trot' ? 1 + v * .9 : .75 + v * .6)) % 1; else if (n === 'wave') c.ph = beat ? (t % 8 - 1) / (c.n / c.fps) % 1 : c.ph; else c.ph = (c.ph + dt * c.fps / c.n) % 1; }
     pose(); const nk = bone(/Bip01_Neck$|_Neck1$|^neck02$/);
     if (!run) { spin(headI, Math.sin(t * .8) * .035, Math.sin(t * .47) * .16); spin(nk, 0, Math.sin(t * .47 - .3) * .1); }
     body.rotation.z += (-lean * (child ? .8 : .5) - body.rotation.z) * ease;
