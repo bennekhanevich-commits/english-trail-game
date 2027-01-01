@@ -10,7 +10,8 @@ const WEAR = { hat: ['none', 'cap', 'beanie', 'safari', 'crown'], glasses: ['non
 const SP = ['slow', 'two', 'nolose', 'read', 'wait', 'calm', 'wide'];
 const modesFor = g => g <= 0 ? ['pic', 'abc'] : g <= 3 ? ['pic', 'abc', 'hear', 'tr', 'phon'] : g <= 4 ? ['hear', 'tr', 'en', 'spell', 'read'] : ['hear', 'tr', 'en', 'spell', 'sent', 'read'];
 
-const TABLES = Array.from({ length: 12 }, (_, i) => i + 1), tablesFor = g => g <= 2 ? [2, 5, 10] : TABLES.slice(0, 10), SUBJECTS = ['en', 'mul', 'both'];
+const TABLES = [...Array.from({ length: 20 }, (_, i) => i + 1), 25, 50, 100], tablesFor = g => g <= 2 ? [2, 5, 10] : TABLES.slice(0, 10), SUBJECTS = ['en', 'mul', 'both'];
+const WAYS = { x: '7 × 8 = ?', gap: '7 × ? = 56', div: '56 ÷ 7 = ?', rev: '56 = ?', cmp: '7 × 8 □ 54', sq: '7² = ?', tens: '7 × 80 = ?', tri: '2 × 3 × 4 = ?', word: '' }; // kinds of multiplication exercise
 
 // ---- saved state
 const navLang = (navigator.language || 'he').slice(0, 2).replace('iw', 'he');
@@ -94,15 +95,30 @@ function phonQ(run) {
   return { m: 'phon', stage, id: 'ph ' + w, title: 'q_ph' + stage, main, pic: PH_PIC[w] || '', right, wrong, say: w, sol: w };
 }
 // Multiplication: 7 × 8 and 8 × 7 count as the same fact, "x 7.8".
-const factId = (a, b) => `x ${Math.min(a, b)}.${Math.max(a, b)}`, factText = id => { const [a, b] = id.slice(2).split('.').map(Number); return `${a} × ${b} = ${a * b}`; };
+const factId = (a, b) => `x ${Math.min(a, b)}.${Math.max(a, b)}`, factText = id => { const v = id.slice(2).split('.'); return `${v.join(' × ')} = ${v.reduce((p, n) => p * n, 1)}`; };
 function mulQ(run) {
-  const facts = new Map(); for (const a of S.tables) for (let b = 1; b <= 10; b++) facts.set(factId(a, b), { id: factId(a, b), level: level(), a, b });
-  const all = [...facts.values()], fresh = all.filter(f => !run.recent.includes(f.id)), f = weighted(fresh.length ? fresh : all), p = f.a * f.b, gap = pick(S.ways) === 'gap', flip = Math.random() < .5;
-  const [a, b] = flip ? [f.b, f.a] : [f.a, f.b], right = gap ? f.b : p, wrong = [];
-  const close = gap ? [right - 1, right + 1, right - 2, right + 2] : [p - a, p + a, p - b, p + b], spare = [right + 1, right + 2, right + 3];
-  for (const n of [...shuffle(close), ...spare]) if (n > 0 && n !== right && !wrong.includes(n) && wrong.length < 2) wrong.push(n);
-  const sol = `${a} × ${b} = ${p}`, main = gap ? (flip ? `? × ${b} = ${p}` : `${a} × ? = ${p}`) : `${a} × ${b} = ?`;
-  return { m: 'mul', id: f.id, title: gap ? 'q_gap' : 'q_mul', main, right: String(right), wrong: wrong.map(String), say: gap ? `${f.a} ${t('times')} ${t('gapSay', p)}` : `${a} ${t('times')} ${b}`, after: `${a} ${t('times')} ${b}, ${p}`, sol };
+  const choose = list => { const fresh = list.filter(f => !run.recent.includes(f.id)); return weighted(fresh.length ? fresh : list); }, fact = (a, b) => ({ id: factId(a, b), level: level(), a, b });
+  let way = pick(S.ways); const tens = way === 'tens' ? 10 : 1, facts = S.tables.flatMap(a => TABLES.slice(0, 10).map(b => fact(a, b * tens))), worded = facts.filter(f => f.a > 1 && f.b > 1), x = t('times');
+  // Two wrong numbers near the right one; "more" is used when those are not positive or repeat.
+  const beside = (right, list, step) => { const out = []; for (const n of [...shuffle(list), right + step * 2, right + step * 3, right + step * 4]) if (n > 0 && n !== right && !out.includes(n) && out.length < 2) out.push(n); return out.map(String); };
+  if (way === 'word' && !worded.length) way = 'x';
+  const q = (title, main, right, wrong, say, sol, more = {}) => ({ m: 'mul', way, title, main, right: String(right), wrong, say, sol, load: 3, ...more });
+  if (way === 'sq') { // with only a few tables chosen, the squares of 1-10 join in so it does not repeat
+    const ns = S.tables.length < 5 ? [...new Set([...S.tables, ...TABLES.slice(0, 10)])] : S.tables, { id, a } = choose(ns.map(n => fact(n, n))), p = a * a;
+    return q('q_mul', `${a}² = ?`, p, beside(p, [(a - 1) ** 2, (a + 1) ** 2, a * 2, p + a], a), `${a} ${x} ${a}`, `${a}² = ${a} × ${a} = ${p}`, { id, after: `${a} ${x} ${a}, ${p}` });
+  }
+  if (way === 'tri') {
+    const top = Math.max(...S.tables) > 12 ? 4 : 5, list = []; for (const a of S.tables) for (let b = 2; b <= top; b++) for (let c = b; c <= top; c++) list.push({ id: 'x ' + [a, b, c].sort((m, n) => m - n).join('.'), level: level(), v: [a, b, c] });
+    const { id, v } = choose(list), [a, b, c] = shuffle(v), p = a * b * c; return q('q_mul', `${a} × ${b} × ${c} = ?`, p, beside(p, [p - a * b, p + a * b, p - b * c, p + b * c], a * b), `${a} ${x} ${b} ${x} ${c}`, `${a} × ${b} × ${c} = ${p}`, { id, load: 5, after: `${a} ${x} ${b} ${x} ${c}, ${p}` });
+  }
+  const f = choose(way === 'word' ? worded : facts), flip = Math.random() < .5, A = f.a, B = f.b, p = A * B, [a, b] = flip ? [B, A] : [A, B];
+  const id = factId(A, B), sol = `${a} × ${b} = ${p}`, after = `${a} ${x} ${b}, ${p}`, round = A >= 25, near = beside(p, round ? [p - A * tens, p + A * tens] : [p - A * tens, p + A * tens, p - B, p + B], A * tens), other = () => beside(f.b, [f.b - 1, f.b + 1, f.b - 2, f.b + 2], 1);
+  if (way === 'gap') return q('q_gap', flip ? `? × ${A} = ${p}` : `${A} × ? = ${p}`, B, other(), `${A} ${x} ${t('gapSay', p)}`, sol, { id, after });
+  if (way === 'div') return q('q_mul', `${p} ÷ ${A} = ?`, B, other(), `${p} ${t('over_')} ${A}`, `${p} ÷ ${A} = ${B}`, { id, after: `${p} ${t('over_')} ${A}, ${B}` });
+  if (way === 'rev') { const wrong = shuffle([[a - 1, b], [a + 1, b], [a, b - 1], [a, b + 1]]).filter(([m, n]) => m > 0 && n > 0 && m * n !== p).slice(0, 2).map(([m, n]) => `${m} × ${n}`); return q('q_rev', `${p} = ?`, `${a} × ${b}`, wrong, String(p), sol, { id, after, load: 5 }); }
+  if (way === 'cmp') { const k = Math.random() < .34 ? p : +pick(near), s = p > k ? '>' : p < k ? '<' : '='; return q('q_cmp', `${a} × ${b} □ ${k}`, s, ['>', '<', '='].filter(c => c !== s), `${a} ${x} ${b}. ${k}`, s === '=' ? sol : `${sol} ${s} ${k}`, { id, after, load: 5 }); }
+  if (way === 'word') { const main = t('word' + (1 + Math.floor(Math.random() * 3))).replace('{a}', a).replace('{b}', b); return q('w_word', main, p, near, main, sol, { id, after, own: true, long: true, load: main.split(' ').length * .7 }); }
+  return q('q_mul', `${a} × ${b} = ?`, p, near, `${a} ${x} ${b}`, sol, { id, after }); // x and tens
 }
 function makeQ(run) {
   const again = run.retry.length && run.retry[0].at <= run.n ? run.retry.shift().q : null, n = sp('two') ? 2 : 3; let q;
@@ -163,7 +179,7 @@ const TABS = {
     + row(t('kind'), opt('special', 0, t('regular'), !S.special) + opt('special', 1, t('special'), S.special))
     + (S.special ? `<div class="sp"><p style="margin:0 0 6px">${t('spNote')}</p>${SP.map(k => `<button class="ck" role="switch" data-a="sp" data-v="${k}" aria-checked="${S.sp[k]}"><b></b>${t(k)}</button>`).join('')}</div>` : '')
     + row(t('subject'), SUBJECTS.map(k => opt('subject', k, t('s_' + k), S.subject === k)).join(''))
-    + (S.subject === 'en' ? '' : row(t('tables'), opt('table', 'all', t('all'), S.tables.length === TABLES.length) + TABLES.map(n => opt('table', n, n, S.tables.includes(n))).join('')) + row(t('ways'), opt('way', 'x', '<span dir="ltr">7 × 8 = ?</span>', S.ways.includes('x')) + opt('way', 'gap', '<span dir="ltr">7 × ? = 56</span>', S.ways.includes('gap'))))
+    + (S.subject === 'en' ? '' : row(t('tables'), opt('table', 'all', t('all'), S.tables.length === TABLES.length) + TABLES.map(n => opt('table', n, n, S.tables.includes(n))).join('')) + row(t('ways'), opt('way', 'all', t('all'), S.ways.length === Object.keys(WAYS).length) + Object.keys(WAYS).map(k => opt('way', k, WAYS[k] ? `<span dir="ltr">${WAYS[k]}</span>` : t('w_word'), S.ways.includes(k))).join('')))
     + (S.subject === 'mul' ? '' : row(t('level'), [0, 1, 2, 3, 4].map(l => opt('level', l, l ? t('lv' + l) : t('auto'), S.level === l)).join(''))
     + row(t('how'), MODES.map(m => m === 'read' && level() < 2 ? opt('mode', m, t('m_read'), false, 'disabled aria-describedby="readLater"') : opt('mode', m, t('m_' + m), S.modes.includes(m))).join('') + (level() < 2 ? `<p id="readLater" style="margin:2px 0 0;width:100%">${t('readLater')}</p>` : ''))
     + row(t('topics'), opt('topic', 'all', t('all'), S.topics.length === TOPICS.length) + TOPICS.map(k => opt('topic', k, t(k), S.topics.includes(k))).join('')))
@@ -185,7 +201,7 @@ const toggle = (arr, v) => { const i = arr.indexOf(v); if (i < 0) arr.push(v); e
 const ACT = {
   tab: v => { st.tab = v; drawMenu(); return 1; }, hero: v => { S.hero = v; }, shirt: v => S.shirt = +v,
   special: v => S.special = v === '1', sp: v => S.sp[v] = !S.sp[v], level: v => S.level = +v, mode: v => { toggle(S.modes, v); if (level() < 2 && S.modes.every(m => m === 'read')) S.modes.push(v); }, pace: v => S.pace = +v, place: v => { S.place = v; W.setTheme(v); },
-  subject: v => S.subject = v, way: v => toggle(S.ways, v), table: v => { if (v === 'all') S.tables = S.tables.length === TABLES.length ? tablesFor(S.grade) : [...TABLES]; else toggle(S.tables, +v); },
+  subject: v => S.subject = v, way: v => { const all = Object.keys(WAYS); if (v === 'all') S.ways = S.ways.length === all.length ? ['x'] : all; else toggle(S.ways, v); }, table: v => { if (v === 'all') S.tables = S.tables.length === TABLES.length ? tablesFor(S.grade) : [...TABLES]; else toggle(S.tables, +v); },
   topic: v => { if (v === 'all') S.topics = S.topics.length === TOPICS.length ? ['animals'] : [...TOPICS]; else toggle(S.topics, v); }, sound: () => { S.sound = !S.sound; if (!S.sound && synth) synth.cancel(); },
   wear: (v, b) => { if (v !== 'none' && !S.owned.includes(v)) { if (S.stars < PRICE[v]) { toast(t('more', PRICE[v] - S.stars)); return 1; } S.stars -= PRICE[v]; S.owned.push(v); FX.ok(); } S[b.dataset.slot] = v; },
   board: () => { board(); return 1; }, play: () => { S.helped ? startRun() : help(); return 1; }, close: () => { closeDlg(); return 1; }, got: () => { S.helped = true; save(); closeDlg(); startRun(); return 1; },
@@ -202,7 +218,7 @@ const openDlg = html => { back = document.activeElement; $('dlg').innerHTML = `<
 const closeDlg = () => { $('dlg').hidden = true; $('dlg').innerHTML = ''; if (back && back.isConnected) back.focus({ preventScroll: true }); };
 const go = (a, l, alt) => `<button class="go ${alt ? 'alt' : ''}" data-a="${a}">${l}</button>`;
 const help = () => openDlg(`<div class="how"><span>${I.lr}</span>${t('help1')}</div><div class="how"><span>${I.up}</span>${t('help2')}</div><div class="how"><span class="sign">dog</span>${t('help3')}</div>${go('got', t('got'))}`);
-const wordRow = id => { if (isMul(id)) { const s = factText(id); return `<button class="w" data-a="say" data-own="1" data-v="${s.replace('×', t('times')).replace(' =', ',')}">${I.snd}<b dir="ltr">${s}</b><span></span></button>`; } const w = WORDS.find(x => x.id === id), r = READ_ITEMS.find(x => x.id === id), s = r ? { q: r.q + ' ___', a: r.a } : id.startsWith('abc ') ? id[4] : id.startsWith('ph ') ? id.slice(3) : w ? w.id : (SENTENCES.flat().find(x => x.q === id) || { q: id, a: [''] }), text = typeof s === 'string' ? s : s.q.replace('___', s.a[0]); return `<button class="w" data-a="say" data-v="${esc(text)}">${I.snd}<b>${esc(text)}</b><span>${w ? w.tr[L()] : ''}</span></button>`; };
+const wordRow = id => { if (isMul(id)) { const s = factText(id); return `<button class="w" data-a="say" data-own="1" data-v="${s.replace(/×/g, t('times')).replace(' =', ',')}">${I.snd}<b dir="ltr">${s}</b><span></span></button>`; } const w = WORDS.find(x => x.id === id), r = READ_ITEMS.find(x => x.id === id), s = r ? { q: r.q + ' ___', a: r.a } : id.startsWith('abc ') ? id[4] : id.startsWith('ph ') ? id.slice(3) : w ? w.id : (SENTENCES.flat().find(x => x.q === id) || { q: id, a: [''] }), text = typeof s === 'string' ? s : s.q.replace('___', s.a[0]); return `<button class="w" data-a="say" data-v="${esc(text)}">${I.snd}<b>${esc(text)}</b><span>${w ? w.tr[L()] : ''}</span></button>`; };
 function board() {
   const bad = Object.keys(S.words).filter(k => S.words[k][1] > 0 && (S.subject === 'both' || isMul(k) === (S.subject === 'mul'))).slice(0, 12), lv = level();
   const bar = (name, n, all) => `<div class="prog"><span>${name}</span><i style="--p:${n / all * 100}%"></i><em>${n}/${all}</em></div>`, note = k => `<p style="margin:0 0 12px;color:var(--soft)">${t(k)}</p>`;
@@ -237,12 +253,12 @@ function ask() {
   const spk = q.say && S.sound && synth && (q.m !== 'mul' || canRead()) ? `<button data-a="hear" aria-label="${t('hear')}">${I.snd}</button>` : '';
   document.body.classList.toggle('reading', rd); $('q').className = ''; $('q').hidden = false; $('q').scrollTop = 0;
   $('q').innerHTML = `<div class="t">${t(q.title || 'q_' + q.m)}</div>${rd ? `<p class="txt" dir="ltr">${esc(q.text)}</p>` : ''}<div class="m ${q.long ? 's' : ''}">${spk}${q.pic ? show(q.pic) : ''}${q.main ? `<span dir="${q.own ? 'auto' : 'ltr'}">${esc(q.main)}</span>` : ''}</div>${q.note ? `<div class="n">${esc(q.note)}</div>` : ''}`;
-  $('ans').innerHTML = q.opts.map((o, i) => `<button data-a="lane" data-v="${i}" class="${q.m === 'pic' ? 'pic' : ''} ${i === run.lane && !rd ? 'on' : ''}" dir="auto"><kbd aria-hidden="true">${i + 1}</kbd>${rd ? `<b>${q.signs[i]}</b>` : ''}${show(o)}</button>`).join('');
+  $('ans').innerHTML = q.opts.map((o, i) => `<button data-a="lane" data-v="${i}" class="${q.m === 'pic' ? 'pic' : ''} ${i === run.lane && !rd ? 'on' : ''}" dir="${q.m === 'mul' ? 'ltr' : 'auto'}"><kbd aria-hidden="true">${i + 1}</kbd>${rd ? `<b>${q.signs[i]}</b>` : ''}${show(o)}</button>`).join('');
   hudBar(); speakQ(true); place();
 }
 const show = o => o[0] === '#' ? `<i class="blot" style="background:${o}"></i>` : `<span>${esc(o)}</span>`; // a colour is shown as a flat patch
 // Longer questions get a longer way to the gate: extra time for each word beyond a two-word question.
-function gateGap(q) { const words = s => String(s).trim().split(/\s+/).length, n = (q.m === 'mul' ? 3 : words(q.main)) + (q.note ? words(q.note) : 0) + q.opts.reduce((s, o) => s + words(o) - 1, 0); return Math.max(GATE, run.v * 4.5) + Math.max(0, n - 2) * (level() <= 2 ? .75 : .55) * run.v; }
+function gateGap(q) { const words = s => String(s).trim().split(/\s+/).length, n = q.m === 'mul' ? q.load : words(q.main) + (q.note ? words(q.note) : 0) + q.opts.reduce((s, o) => s + words(o) - 1, 0); return Math.max(GATE, run.v * 4.5) + Math.max(0, n - 2) * (level() <= 2 ? .75 : .55) * run.v; }
 function speakQ(auto) { const q = run && run.q; if (!q || (auto && (q.m === 'read' || q.m === 'mul') && !sp('read'))) return; const l = []; if (sp('read') && canRead()) l.push(mine(t(q.title || 'q_' + q.m))); if (q.m === 'read') l.push(...q.say.match(/[^.!?]+[.!?]+["']?/g).map(x => en(x.trim()))); else if (q.say) l.push(voiceOf(q)(q.say)); else if (sp('read')) l.push(q.own ? mine(q.main) : en(q.after && q.m === 'spell' ? q.after : q.main.replace(/_+/g, ', blank, '))); if (l.length) say(l); }
 function place() { // stars and a log on the way to the gate
   const xs = lanes(), li = Math.floor(Math.random() * xs.length), k = run.gap / 80, s0 = (24 + Math.random() * 8) * k; run.items = []; W.stars.concat(W.logs).forEach(o => o.visible = false); if (run.q.m === 'read') return;
