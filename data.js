@@ -323,6 +323,9 @@ q_sent|מה משלים את המשפט?|ما الذي يكمل الجملة؟|Ч
 yes|נכון!|صحيح!|Верно!|¡Correcto!|Certo!|Bravo !|Giusto!|Richtig!
 no|התשובה היא|الإجابة هي|Правильный ответ|La respuesta es|A resposta é|La réponse est|La risposta è|Die Antwort ist
 full|מסך מלא|ملء الشاشة|Во весь экран|Pantalla completa|Tela cheia|Plein écran|Schermo intero|Vollbild
+log1|אופס, בול עץ! בפעם הבאה קופצים מעליו|عفوًا، جذع شجرة! في المرة القادمة نقفز فوقه|Ой, бревно! В следующий раз прыгаем|¡Uy, un tronco! La próxima vez, ¡a saltar!|Opa, um tronco! Na próxima, é só pular!|Oups, un tronc ! La prochaine fois, on saute !|Ops, un tronco! La prossima volta si salta!|Hoppla, ein Baumstamm! Nächstes Mal springen!
+log2|בום! כדאי להסתכל גם על הדרך, לא רק על השער|بوم! انظروا إلى الطريق أيضًا، وليس إلى البوابة فقط|Бум! Смотрим не только на ворота, но и на дорогу|¡Pum! Mira también el camino, no solo la puerta|Bum! Olhe também para o caminho, não só para o portão|Boum ! Regarde aussi le chemin, pas seulement le portail|Bum! Guarda anche la strada, non solo il cancello|Bumm! Schau auch auf den Weg, nicht nur auf das Tor
+log3|נתקענו! אפשר לקפוץ מעל בול עץ או לעבור לנתיב אחר|اصطدمنا! يمكن القفز فوق الجذع أو تغيير المسار|Столкнулись! Бревно можно перепрыгнуть или объехать|¡Choque! Puedes saltar el tronco o cambiar de carril|Batemos! Dá para pular o tronco ou mudar de pista|Aïe ! On peut sauter le tronc ou changer de voie|Urto! Puoi saltare il tronco o cambiare corsia|Autsch! Spring über den Stamm oder wechsle die Spur
 pause|הפסקה|استراحة|Пауза|Pausa|Pausa|Pause|Pausa|Pause
 resume|ממשיכים|متابعة|Продолжить|Seguir|Continuar|Continuer|Continua|Weiter
 quit|לתפריט|القائمة|В меню|Al menú|Menu|Menu|Al menu|Zum Menü
@@ -349,3 +352,19 @@ donkey|חמור|حمار|Осёл|Burro|Burro|Âne|Asino|Esel`;
 const UI = {};
 for (const line of UI_RAW.split('\n')) { const c = line.split('|'); UI[c[0]] = c.slice(1); }
 const HE_GRADES = ['', 'א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ז׳', 'ח׳', 'ט׳', 'י׳', 'י״א', 'י״ב'];
+
+// ---- A sentence of encouragement while the game loads. It is shown from here, before the large files arrive.
+const CHEERS = `כל צעד קטן מקדם אתכם|كل خطوة صغيرة تقرّبكم من الهدف|Каждый маленький шаг ведёт вперёд|Cada pequeño paso te lleva más lejos|Cada passinho leva você mais longe|Chaque petit pas te fait avancer|Ogni piccolo passo ti porta avanti|Jeder kleine Schritt bringt dich weiter
+טעויות הן חלק מהלמידה|الأخطاء جزء من التعلّم|Ошибки помогают учиться|Equivocarse es parte de aprender|Errar faz parte de aprender|Se tromper, c’est aussi apprendre|Sbagliando si impara|Fehler gehören zum Lernen dazu
+אתם מסוגלים ליותר ממה שנדמה לכם|أنتم قادرون على أكثر مما تظنون|Ты можешь больше, чем кажется|Puedes más de lo que crees|Você pode mais do que imagina|Tu es capable de plus que tu ne le crois|Puoi fare più di quanto pensi|Du kannst mehr, als du denkst
+מה שקשה היום יהיה קל מחר|ما هو صعب اليوم سيصبح سهلًا غدًا|Что трудно сегодня, завтра будет легко|Lo difícil de hoy será fácil mañana|O difícil de hoje será fácil amanhã|Ce qui est dur aujourd’hui sera facile demain|Quello che oggi è difficile, domani sarà facile|Was heute schwer ist, ist morgen leicht
+לא חייבים להיות מושלמים, רק להמשיך לנסות|لا داعي للكمال، المهم أن نواصل المحاولة|Не нужно быть идеальным, нужно пробовать снова|No hace falta ser perfecto, solo seguir intentando|Não precisa ser perfeito, só continuar tentando|Pas besoin d’être parfait, il suffit de continuer|Non serve essere perfetti, basta continuare a provare|Du musst nicht perfekt sein, nur weiter probieren
+כמה דקות של תרגול עושות הבדל גדול|دقائق قليلة من التدريب تصنع فرقًا كبيرًا|Несколько минут практики дают большой результат|Unos minutos de práctica marcan la diferencia|Alguns minutos de prática fazem diferença|Quelques minutes d’entraînement font la différence|Pochi minuti di pratica fanno la differenza|Ein paar Minuten Übung machen viel aus
+איזה כיף שבאתם! היום לומדים משהו חדש|سعداء بقدومكم! اليوم نتعلّم شيئًا جديدًا|Здорово, что ты здесь! Сегодня узнаем новое|¡Qué bien que estés aquí! Hoy aprendemos algo nuevo|Que bom ver você! Hoje vamos aprender algo novo|Content de te voir ! Aujourd’hui, on apprend du nouveau|Che bello vederti! Oggi impariamo qualcosa di nuovo|Schön, dass du da bist! Heute lernen wir etwas Neues
+נושמים עמוק, מחייכים ויוצאים לדרך|نأخذ نفسًا عميقًا، نبتسم وننطلق|Глубокий вдох, улыбка, и вперёд|Respira hondo, sonríe y en marcha|Respire fundo, sorria e vamos lá|Respire, souris et c’est parti|Un bel respiro, un sorriso e si parte|Tief durchatmen, lächeln und los`.split('\n').map(l => l.split('|'));
+const CHEER_AT = performance.now();
+{
+  let id = (navigator.language || 'he').slice(0, 2).replace('iw', 'he'); try { id = JSON.parse(localStorage.getItem('english-trail-v1')).lang || id; } catch (e) {}
+  const i = Math.max(0, LANGS.findIndex(l => l.id === id)), el = document.getElementById('cheer');
+  document.documentElement.dir = LANGS[i].rtl ? 'rtl' : 'ltr'; document.getElementById('loadT').textContent = UI.load[i]; el.textContent = CHEERS[Math.floor(Math.random() * CHEERS.length)][i];
+}

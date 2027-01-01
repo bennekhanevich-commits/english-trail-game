@@ -196,7 +196,7 @@ function drawMenu(keep) {
   $('body').scrollTop = y; if (fk) { const e = $('menu').querySelector(fk); if (e) e.focus({ preventScroll: true }); }
   $('tag').textContent = S.name; $('tag').hidden = !S.name || st.mode !== 'menu';
 }
-let toastT; const toast = s => { $('toast').textContent = s; $('toast').hidden = false; clearTimeout(toastT); toastT = setTimeout(() => $('toast').hidden = true, 2200); };
+let toastT; const toast = s => { $('toast').className = ''; $('toast').textContent = s; $('toast').hidden = false; clearTimeout(toastT); toastT = setTimeout(() => $('toast').hidden = true, 2200); };
 const toggle = (arr, v) => { const i = arr.indexOf(v); if (i < 0) arr.push(v); else if (arr.length > 1) arr.splice(i, 1); };
 const ACT = {
   tab: v => { st.tab = v; drawMenu(); return 1; }, hero: v => { S.hero = v; }, shirt: v => S.shirt = +v,
@@ -279,9 +279,14 @@ function answer() {
   const w = q.after || q.say; if (w) setTimeout(() => { if (run && run.q === q) say([voiceOf(q)(w)]); }, 420); save();
   run.wait = ok ? 1.3 : 2.4; if (S.special) run.wait += .8; if (q.long) run.wait += 1;
 }
-function finish() {
+let bumps = 0; function bump() { // running into a log costs a heart, except when the class setting says nobody can lose
+  const msg = t('log' + (1 + bumps++ % 3)), safe = sp('nolose'); if (!safe) run.hearts--; hudBar(); if (run.hearts <= 0) return finish(msg);
+  toast(''); $('toast').className = 'hit'; $('toast').innerHTML = `${esc(msg)}${safe ? '' : ` <span dir="ltr" style="white-space:nowrap">−1 ${ic(I.heart, 'f')}</span>`}`;
+}
+function finish(why) {
+  $('ans').innerHTML = ''; $('toast').hidden = true; if (why) W.gate.visible = false;
   run.over = true; const m = Math.round(st.dist - run.start), won = run.hearts > 0; S.stars += run.stars; S.best = Math.max(S.best, m); save(); if (won) { FX.win(); if (!calm()) W.burst(0); } $('q').hidden = true;
-  openDlg(`<h2>${S.name.trim() ? `${esc(S.name.trim())}, ` : ''}${t(won ? 'win' : 'over')}</h2><div class="nums"><div><b dir="ltr">${run.right}/${run.n}</b>${t('right')}</div><div><b>${run.stars}</b>${t('stars')}</div><div><b>${m}</b>${t('meters')}</div></div>${run.missed.length ? `<h3>${t('tricky')}</h3>${run.missed.slice(0, 6).map(wordRow).join('')}` : ''}${go('again', t('again'))}${go('quit', t('quit'), 1)}`);
+  openDlg(`<h2>${S.name.trim() ? `${esc(S.name.trim())}, ` : ''}${t(won ? 'win' : 'over')}</h2>${why ? `<p style="margin:0 0 12px">${esc(why)}</p>` : ''}<div class="nums"><div><b dir="ltr">${run.right}/${run.n}</b>${t('right')}</div><div><b>${run.stars}</b>${t('stars')}</div><div><b>${m}</b>${t('meters')}</div></div>${run.missed.length ? `<h3>${t('tricky')}</h3>${run.missed.slice(0, 6).map(wordRow).join('')}` : ''}${go('again', t('again'))}${go('quit', t('quit'), 1)}`);
 }
 addEventListener('keydown', e => {
   if (e.key === 'Escape') { if (!$('dlg').hidden) { const b = $('dlg').querySelector('[data-a=close],[data-a=resume]'); if (b) b.click(); } else pause(); return; }
@@ -317,7 +322,7 @@ function step(dt) {
       if (run.q) { const z = run.qAt - st.dist; W.gate.position.z = -z; run.rise = Math.min(1, run.rise + dt * 2.2); W.gate.position.y = -4.6 * (1 - run.rise) ** 3; if (z < -3.6) W.gate.visible = false; if (!run.locked && z <= 0) answer(); if (run.locked && z < 0) { run.wait -= dt; if (run.wait <= 0) { run.q = null; if (run.hearts <= 0 || run.n >= run.total) finish(); else ask(); } } }
       else { run.wait -= dt; if (run.wait <= 0) ask(); }
       for (const it of run.items) { if (!it.o.visible) continue; const z = it.at - st.dist; it.o.position.set(it.x, it.y + (it.log ? 0 : Math.sin(T * 3 + it.at) * .06), -z); if (!it.log) it.o.rotation.y = T * 2.6 + it.at; const hitX = Math.abs(it.x - st.x) < .85;
-        if (!it.log && hitX && Math.abs(z) < .5 && st.y < 1.1) { it.o.visible = false; run.stars++; FX.star(); hudBar(); } if (it.log && !it.hit && hitX && Math.abs(z) < .35 && st.y < .38) { it.hit = 1; run.stumble = .8; run.stars = Math.max(0, run.stars - 3); FX.bonk(); buzz(70); hudBar(); } if (z < -7) it.o.visible = false; }
+        if (!it.log && hitX && Math.abs(z) < .5 && st.y < 1.1) { it.o.visible = false; run.stars++; FX.star(); hudBar(); } if (it.log && !it.hit && hitX && Math.abs(z) < .35 && st.y < .38) { it.hit = 1; run.stumble = .8; FX.bonk(); buzz(70); bump(); if (run.over) break; } if (z < -7) it.o.visible = false; }
     }
   }
   const menu = st.mode === 'menu'; hero.position.set(menu ? 0 : st.x, menu ? 0 : st.y, 0); hero.rotation.y = menu ? spin + hero.userData.turn + Math.sin(T * .5) * .12 : run.over ? spin + hero.userData.turn : Math.PI - lean * 1.4; if (run && run.over) spin = 0;
@@ -336,10 +341,11 @@ function frame(now) {
 }
 async function boot() {
   $('loadT').textContent = t('load'); document.documentElement.dir = LANGS[L()].rtl ? 'rtl' : 'ltr'; await tick();
-  try { R = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' }); } catch (e) { $('loadT').textContent = t('nogl'); $('loadP').hidden = true; return; }
+  try { R = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' }); } catch (e) { $('loadT').textContent = t('nogl'); $('loadP').hidden = $('cheer').hidden = true; return; }
   R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.38; scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(32, 1, .1, 900);
   loadP(25); await tick(); try { await loadPhotos(); } catch (e) {} W = new World(R, scene); loadP(65); await tick(); W.setTheme(S.place); try { await Promise.race([Promise.all([document.fonts.load('700 40px Rubik', 'אAءЯ'), document.fonts.load('500 16px Rubik', 'אAءЯ')]), new Promise(r => setTimeout(r, 2500))]); } catch (e) {}
-  refreshHero(); loadP(90); await hero.userData.ready; await tick(); layout(); $('menu').hidden = false; drawMenu(); step(.016); R.render(scene, cam); $('load').hidden = true; requestAnimationFrame(frame);
+  refreshHero(); loadP(90); await hero.userData.ready; await tick(); layout(); $('menu').hidden = false; drawMenu(); step(.016); R.render(scene, cam); await new Promise(r => setTimeout(r, 2200 - (performance.now() - CHEER_AT))); $('load').hidden = true; // time to read the sentence
+  requestAnimationFrame(frame);
 }
 boot();
 window.TRAIL = { get hero() { return hero; }, get W() { return W; }, get cam() { return cam; }, refreshHero, S, st, get run() { return run; }, step, render: () => R.render(scene, cam), ACT, makeQ, info: () => R.info.render, get avg() { return avg; }, get dpr() { return dpr; } }; // for testing in the console
