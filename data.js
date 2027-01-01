@@ -242,6 +242,17 @@ m_en|מהשפה שלי לאנגלית|من لغتي إلى الإنجليزية|
 m_hear|הקשבה|استماع|На слух|Escuchar|Ouvir|Écoute|Ascolto|Hören
 m_spell|אות חסרה|الحرف الناقص|Пропущенная буква|Letra que falta|Letra que falta|Lettre manquante|Lettera mancante|Fehlender Buchstabe
 m_sent|משפטים ודקדוק|جمل وقواعد|Предложения|Frases y gramática|Frases e gramática|Phrases et grammaire|Frasi e grammatica|Sätze und Grammatik
+subject|מה מתרגלים|ماذا نتدرب|Предмет|Materia|Matéria|Matière|Materia|Fach
+s_en|אנגלית|الإنجليزية|Английский|Inglés|Inglês|Anglais|Inglese|Englisch
+s_mul|לוח הכפל|جدول الضرب|Таблица умножения|Tablas de multiplicar|Tabuada|Tables de multiplication|Tabelline|Einmaleins
+s_both|גם וגם|كلاهما|И то и другое|Ambas|As duas|Les deux|Entrambe|Beides
+tables|כפולות של|جداول العدد|Умножаем на|Tablas del|Tabuadas do|Tables de|Tabelline del|Reihen
+ways|סוג התרגיל|نوع التمرين|Вид примера|Tipo de ejercicio|Tipo de exercício|Type d’exercice|Tipo di esercizio|Aufgabenart
+q_mul|כמה זה?|كم الناتج؟|Сколько будет?|¿Cuánto es?|Quanto é?|Combien ça fait ?|Quanto fa?|Wie viel ist das?
+q_gap|איזה מספר חסר?|ما العدد الناقص؟|Какого числа не хватает?|¿Qué número falta?|Que número falta?|Quel nombre manque ?|Quale numero manca?|Welche Zahl fehlt?
+times|כפול|ضرب|умножить на|por|vezes|fois|per|mal
+gapSay|כמה שווה {n}|كم يساوي {n}|сколько будет {n}|cuánto es {n}|quanto é {n}|combien égale {n}|quanto fa {n}|wie viel ist {n}
+mulNote|תרגיל נחשב ידוע אחרי 3 תשובות נכונות ברצף, בשתי ריצות לפחות.|تُعتبر المسألة معروفة بعد 3 إجابات صحيحة متتالية، في جولتين على الأقل.|Пример считается выученным после 3 верных ответов подряд, минимум в двух забегах.|Una operación se considera aprendida tras 3 aciertos seguidos, en al menos dos carreras.|Uma conta é considerada aprendida após 3 acertos seguidos, em pelo menos duas corridas.|Un calcul est acquis après 3 bonnes réponses de suite, en au moins deux courses.|Un’operazione è imparata dopo 3 risposte giuste di fila, in almeno due corse.|Eine Aufgabe gilt als gelernt nach 3 richtigen Antworten in Folge, in mindestens zwei Läufen.
 topics|נושאים|مواضيع|Темы|Temas|Temas|Thèmes|Argomenti|Themen
 all|הכול|الكل|Все|Todo|Tudo|Tout|Tutto|Alle
 animals|חיות|حيوانات|Животные|Animales|Animais|Animaux|Animali|Tiere
@@ -289,7 +300,7 @@ q_ph2|איך כותבים את המילה?|كيف تُكتب الكلمة؟|Ка
 q_ph3|אילו אותיות חסרות?|ما الحروف الناقصة؟|Каких букв не хватает?|¿Qué letras faltan?|Que letras faltam?|Quelles lettres manquent ?|Quali lettere mancano?|Welche Buchstaben fehlen?
 q_read|קוראים בנחת ועונים. אין הגבלת זמן.|اقرأ بهدوء ثم أجب. لا يوجد حد زمني.|Читай спокойно и отвечай. Время не ограничено.|Lee con calma y responde. No hay límite de tiempo.|Leia com calma e responda. Não há limite de tempo.|Lis tranquillement et réponds. Pas de limite de temps.|Leggi con calma e rispondi. Non c’è limite di tempo.|Lies in Ruhe und antworte. Es gibt kein Zeitlimit.
 tricky|כדאי לחזור עליהן|كلمات للمراجعة|Стоит повторить|Para repasar|Para revisar|À revoir|Da ripassare|Zum Wiederholen
-noTricky|אין כרגע מילים לחזרה.|لا توجد كلمات للمراجعة.|Пока нечего повторять.|Nada que repasar por ahora.|Nada para revisar por enquanto.|Rien à revoir pour l’instant.|Niente da ripassare per ora.|Im Moment nichts zu wiederholen.
+noTricky|אין כרגע על מה לחזור.|لا يوجد ما يحتاج إلى مراجعة الآن.|Пока нечего повторять.|Nada que repasar por ahora.|Nada para revisar por enquanto.|Rien à revoir pour l’instant.|Niente da ripassare per ora.|Im Moment nichts zu wiederholen.
 close|סגירה|إغلاق|Закрыть|Cerrar|Fechar|Fermer|Chiudi|Schließen
 help1|חצים, החלקה או לחיצה על תשובה מחליפים נתיב|الأسهم أو السحب أو لمس الإجابة لتغيير المسار|Стрелки, свайп или нажатие на ответ меняют дорожку|Flechas, deslizar o tocar una respuesta: cambiar de carril|Setas, deslizar ou tocar na resposta: mudar de faixa|Flèches, glisser ou toucher une réponse : changer de couloir|Frecce, scorrimento o tocco sulla risposta: cambi corsia|Pfeile, Wischen oder Antwort antippen: Spur wechseln
 help2|חץ למעלה או החלקה למעלה קופצים מעל בול עץ|السهم للأعلى أو السحب للأعلى للقفز فوق الجذع|Стрелка или свайп вверх: прыжок через бревно|Flecha o deslizar arriba: saltar el tronco|Seta ou deslizar para cima: pular o tronco|Flèche ou glisser vers le haut : sauter le tronc|Freccia o scorrimento in su: salti il tronco|Pfeil oder Wischen nach oben: über den Stamm springen

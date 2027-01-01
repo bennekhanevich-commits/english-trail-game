@@ -10,12 +10,14 @@ const WEAR = { hat: ['none', 'cap', 'beanie', 'safari', 'crown'], glasses: ['non
 const SP = ['slow', 'two', 'nolose', 'read', 'wait', 'calm', 'wide'];
 const modesFor = g => g <= 0 ? ['pic', 'abc'] : g <= 3 ? ['pic', 'abc', 'hear', 'tr', 'phon'] : g <= 4 ? ['hear', 'tr', 'en', 'spell', 'read'] : ['hear', 'tr', 'en', 'spell', 'sent', 'read'];
 
+const TABLES = Array.from({ length: 12 }, (_, i) => i + 1), tablesFor = g => g <= 2 ? [2, 5, 10] : TABLES.slice(0, 10), SUBJECTS = ['en', 'mul', 'both'];
+
 // ---- saved state
 const navLang = (navigator.language || 'he').slice(0, 2).replace('iw', 'he');
 const S = {
   lang: LANGS.some(l => l.id === navLang) ? navLang : 'he', name: '', hero: 'labrador', shirt: 0, hat: 'cap', glasses: 'none', back: 'none',
   grade: 3, age: 8, special: false, sp: { slow: true, two: true, nolose: true, read: true, wait: false, calm: false, wide: false }, level: 0,
-  modes: modesFor(3), topics: ['animals', 'colors', 'food', 'home', 'nature'], pace: 2, place: 'park', stars: 0, owned: ['cap', 'round', 'backpack'], best: 0, words: {}, phon: {}, sound: true, helped: false,
+  modes: modesFor(3), subject: 'en', tables: tablesFor(3), ways: ['x'], topics: ['animals', 'colors', 'food', 'home', 'nature'], pace: 2, place: 'park', stars: 0, owned: ['cap', 'round', 'backpack'], best: 0, words: {}, phon: {}, sound: true, helped: false,
 };
 try { const o = JSON.parse(localStorage.getItem(KEY)); if (o) { const sp = { ...S.sp, ...o.sp }; Object.assign(S, o, { sp }); } } catch (e) {}
 if (!HEROES.includes(S.hero)) S.hero = 'labrador'; // heroes from the older, drawn version
@@ -52,7 +54,7 @@ const canRead = () => voices.some(v => v.lang.slice(0, 2).replace('iw', 'he') ==
 function say(list) { // [[text, 'en-US'], ...]
   if (!synth || !S.sound) return; try { synth.cancel(); for (const [text, lang] of list) { const c = lang.slice(0, 2), v = voices.filter(v => v.lang.slice(0, 2).replace('iw', 'he') === c); if (!v.length && c !== 'en') continue; const u = new SpeechSynthesisUtterance(text); u.lang = lang; u.voice = v.find(x => /natural|google|samantha/i.test(x.name) && (c !== 'en' || /US/.test(x.lang))) || v.find(x => x.lang.replace('_', '-') === lang) || v[0] || null; u.rate = sp('slow') ? .7 : level() === 1 ? .8 : .9; synth.speak(u); } } catch (e) {}
 }
-const en = w => [w, 'en-US'], mine = w => [w, LANGS[L()].voice];
+const en = w => [w, 'en-US'], mine = w => [w, LANGS[L()].voice], voiceOf = q => q.m === 'mul' ? mine : en; // multiplication is read in the player's own language
 
 // ---- phone and PC extras
 const buzz = p => { if (!calm() && LOW && navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) try { navigator.vibrate(p); } catch (e) {} };
@@ -67,7 +69,8 @@ let lock = null; const awake = on => { // the screen stays lit during a run
 // A word needs two modes, or fewer when only one of the chosen modes can ask it on this device.
 const WORD_MODES = { pic: w => !!w.pic, tr: () => true, en: () => true, hear: () => canHear(), spell: w => w.id.length > 2 };
 const modesNeeded = w => Math.max(1, Math.min(2, S.modes.filter(m => WORD_MODES[m] && WORD_MODES[m](w)).length));
-const earned = id => { const w = WORDS.find(x => x.id === id), s = S.words[id]; return !!w && s[0] >= 3 && s[2].length >= 2 && s[3].length >= modesNeeded(w); };
+const isMul = id => id.startsWith('x ');
+const earned = id => { if (isMul(id)) { const s = S.words[id]; return s[0] >= 3 && s[2].length >= 2; } const w = WORDS.find(x => x.id === id), s = S.words[id]; return !!w && s[0] >= 3 && s[2].length >= 2 && s[3].length >= modesNeeded(w); };
 const known = id => { const s = S.words[id]; return !!s && !!s[4]; };
 for (const id in S.words) { const s = S.words[id]; if (s.length < 5) s[4] = s[0] >= 3 && s[2].length >= 2 && s[3].length >= 2 ? 1 : 0; }
 function pool() {
@@ -90,9 +93,20 @@ function phonQ(run) {
   if (stage === 3) { w = choose(PH_DI); right = w.match(/sh|ch|th/)[0]; main = w.replace(right, '__'); wrong = ['sh', 'ch', 'th'].filter(x => x !== right); }
   return { m: 'phon', stage, id: 'ph ' + w, title: 'q_ph' + stage, main, pic: PH_PIC[w] || '', right, wrong, say: w, sol: w };
 }
+// Multiplication: 7 × 8 and 8 × 7 count as the same fact, "x 7.8".
+const factId = (a, b) => `x ${Math.min(a, b)}.${Math.max(a, b)}`, factText = id => { const [a, b] = id.slice(2).split('.').map(Number); return `${a} × ${b} = ${a * b}`; };
+function mulQ(run) {
+  const facts = new Map(); for (const a of S.tables) for (let b = 1; b <= 10; b++) facts.set(factId(a, b), { id: factId(a, b), level: level(), a, b });
+  const all = [...facts.values()], fresh = all.filter(f => !run.recent.includes(f.id)), f = weighted(fresh.length ? fresh : all), p = f.a * f.b, gap = pick(S.ways) === 'gap', flip = Math.random() < .5;
+  const [a, b] = flip ? [f.b, f.a] : [f.a, f.b], right = gap ? f.b : p, wrong = [];
+  const close = gap ? [right - 1, right + 1, right - 2, right + 2] : [p - a, p + a, p - b, p + b], spare = [right + 1, right + 2, right + 3];
+  for (const n of [...shuffle(close), ...spare]) if (n > 0 && n !== right && !wrong.includes(n) && wrong.length < 2) wrong.push(n);
+  const sol = `${a} × ${b} = ${p}`, main = gap ? (flip ? `? × ${b} = ${p}` : `${a} × ? = ${p}`) : `${a} × ${b} = ?`;
+  return { m: 'mul', id: f.id, title: gap ? 'q_gap' : 'q_mul', main, right: String(right), wrong: wrong.map(String), say: gap ? `${f.a} ${t('times')} ${t('gapSay', p)}` : `${a} ${t('times')} ${b}`, after: `${a} ${t('times')} ${b}, ${p}`, sol };
+}
 function makeQ(run) {
   const again = run.retry.length && run.retry[0].at <= run.n ? run.retry.shift().q : null, n = sp('two') ? 2 : 3; let q;
-  if (again) q = { ...again, again: true }; else {
+  if (again) q = { ...again, again: true }; else if (S.subject === 'mul' || (S.subject === 'both' && Math.random() < .5)) q = mulQ(run); else {
     let ms = S.modes.filter(m => (m !== 'hear' || canHear()) && (m !== 'read' || level() > 1)); if (!ms.length) ms = [S.grade < 2 ? 'pic' : 'tr'];
     const P = pool(), fresh = P.filter(w => !run.recent.includes(w.id)), src = fresh.length > 3 ? fresh : P; let m = pick(ms), i = L(), w = weighted(src);
     if (m === 'pic') { const pics = src.filter(x => x.pic); if (pics.length < 1) m = 'tr'; else w = weighted(pics); }
@@ -148,9 +162,11 @@ const TABS = {
     <div class="row"><label for="age">${t('age')}</label><select id="age">${Array.from({ length: 16 }, (_, i) => i + 4).map(a => `<option value="${a}" ${a === S.age ? 'selected' : ''}>${a === 19 ? '19+' : a}</option>`).join('')}</select></div></div>`
     + row(t('kind'), opt('special', 0, t('regular'), !S.special) + opt('special', 1, t('special'), S.special))
     + (S.special ? `<div class="sp"><p style="margin:0 0 6px">${t('spNote')}</p>${SP.map(k => `<button class="ck" role="switch" data-a="sp" data-v="${k}" aria-checked="${S.sp[k]}"><b></b>${t(k)}</button>`).join('')}</div>` : '')
-    + row(t('level'), [0, 1, 2, 3, 4].map(l => opt('level', l, l ? t('lv' + l) : t('auto'), S.level === l)).join(''))
+    + row(t('subject'), SUBJECTS.map(k => opt('subject', k, t('s_' + k), S.subject === k)).join(''))
+    + (S.subject === 'en' ? '' : row(t('tables'), opt('table', 'all', t('all'), S.tables.length === TABLES.length) + TABLES.map(n => opt('table', n, n, S.tables.includes(n))).join('')) + row(t('ways'), opt('way', 'x', '<span dir="ltr">7 × 8 = ?</span>', S.ways.includes('x')) + opt('way', 'gap', '<span dir="ltr">7 × ? = 56</span>', S.ways.includes('gap'))))
+    + (S.subject === 'mul' ? '' : row(t('level'), [0, 1, 2, 3, 4].map(l => opt('level', l, l ? t('lv' + l) : t('auto'), S.level === l)).join(''))
     + row(t('how'), MODES.map(m => m === 'read' && level() < 2 ? opt('mode', m, t('m_read'), false, 'disabled aria-describedby="readLater"') : opt('mode', m, t('m_' + m), S.modes.includes(m))).join('') + (level() < 2 ? `<p id="readLater" style="margin:2px 0 0;width:100%">${t('readLater')}</p>` : ''))
-    + row(t('topics'), opt('topic', 'all', t('all'), S.topics.length === TOPICS.length) + TOPICS.map(k => opt('topic', k, t(k), S.topics.includes(k))).join(''))
+    + row(t('topics'), opt('topic', 'all', t('all'), S.topics.length === TOPICS.length) + TOPICS.map(k => opt('topic', k, t(k), S.topics.includes(k))).join('')))
     + row(t('pace'), [1, 2, 3].map(p => opt('pace', p, t('p' + p), S.pace === p)).join('')) + row(t('place'), Object.keys(THEMES).map(k => opt('place', k, t(k), S.place === k)).join('')),
   wear: () => Object.keys(WEAR).map(slot => tiles(t(slot), WEAR[slot].map(k => { const own = k === 'none' || S.owned.includes(k); return `<button class="o tile ${own ? '' : 'lock'}" data-a="wear" data-slot="${slot}" data-v="${k}" aria-pressed="${S[slot] === k}">${tile(k)}${t(k)}${own ? '' : `<small>${I.star}${PRICE[k]}</small>`}</button>`; }).join(''), Math.max(4, WEAR[slot].length))).join('') + row(t('shirt'), sw('shirt', SHIRTS, S.shirt)),
 };
@@ -169,14 +185,15 @@ const toggle = (arr, v) => { const i = arr.indexOf(v); if (i < 0) arr.push(v); e
 const ACT = {
   tab: v => { st.tab = v; drawMenu(); return 1; }, hero: v => { S.hero = v; }, shirt: v => S.shirt = +v,
   special: v => S.special = v === '1', sp: v => S.sp[v] = !S.sp[v], level: v => S.level = +v, mode: v => { toggle(S.modes, v); if (level() < 2 && S.modes.every(m => m === 'read')) S.modes.push(v); }, pace: v => S.pace = +v, place: v => { S.place = v; W.setTheme(v); },
+  subject: v => S.subject = v, way: v => toggle(S.ways, v), table: v => { if (v === 'all') S.tables = S.tables.length === TABLES.length ? tablesFor(S.grade) : [...TABLES]; else toggle(S.tables, +v); },
   topic: v => { if (v === 'all') S.topics = S.topics.length === TOPICS.length ? ['animals'] : [...TOPICS]; else toggle(S.topics, v); }, sound: () => { S.sound = !S.sound; if (!S.sound && synth) synth.cancel(); },
   wear: (v, b) => { if (v !== 'none' && !S.owned.includes(v)) { if (S.stars < PRICE[v]) { toast(t('more', PRICE[v] - S.stars)); return 1; } S.stars -= PRICE[v]; S.owned.push(v); FX.ok(); } S[b.dataset.slot] = v; },
   board: () => { board(); return 1; }, play: () => { S.helped ? startRun() : help(); return 1; }, close: () => { closeDlg(); return 1; }, got: () => { S.helped = true; save(); closeDlg(); startRun(); return 1; },
-  say: v => { say([en(v)]); return 1; }, again: () => { closeDlg(); startRun(); return 1; }, resume: () => { closeDlg(); countIn(); return 1; }, full: () => { full(); return 1; }, mute: () => { ACT.sound(); save(); pauseDlg(); return 1; }, quit: () => { closeDlg(); toMenu(); return 1; }, pause: () => { pause(); return 1; }, lane: v => { choose(+v); return 1; }, hear: () => { speakQ(); return 1; },
+  say: (v, b) => { say([b.dataset.own ? mine(v) : en(v)]); return 1; }, again: () => { closeDlg(); startRun(); return 1; }, resume: () => { closeDlg(); countIn(); return 1; }, full: () => { full(); return 1; }, mute: () => { ACT.sound(); save(); pauseDlg(); return 1; }, quit: () => { closeDlg(); toMenu(); return 1; }, pause: () => { pause(); return 1; }, lane: v => { choose(+v); return 1; }, hear: () => { speakQ(); return 1; },
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; audio(); const a = ACT[b.dataset.a]; if (a(b.dataset.v, b) !== 1) after(); });
 function after() { save(); refreshHero(); drawMenu(true); }
-document.addEventListener('change', e => { const v = e.target.value; if (e.target.id === 'lang') { S.lang = v; after(); layout(); } if (e.target.id === 'grade') { S.grade = +v; S.age = Math.min(19, S.grade === 13 ? 19 : S.grade + 5); S.modes = modesFor(S.grade); after(); } if (e.target.id === 'age') { S.age = +v; after(); } });
+document.addEventListener('change', e => { const v = e.target.value; if (e.target.id === 'lang') { S.lang = v; after(); layout(); } if (e.target.id === 'grade') { S.grade = +v; S.age = Math.min(19, S.grade === 13 ? 19 : S.grade + 5); S.modes = modesFor(S.grade); S.tables = tablesFor(S.grade); after(); } if (e.target.id === 'age') { S.age = +v; after(); } });
 document.addEventListener('input', e => { if (e.target.id === 'name') { S.name = e.target.value.trimStart(); $('tag').textContent = S.name; $('tag').hidden = !S.name.trim(); hero.userData.setName(S.name.trim()); save(); } });
 
 // ---- dialogs
@@ -185,10 +202,12 @@ const openDlg = html => { back = document.activeElement; $('dlg').innerHTML = `<
 const closeDlg = () => { $('dlg').hidden = true; $('dlg').innerHTML = ''; if (back && back.isConnected) back.focus({ preventScroll: true }); };
 const go = (a, l, alt) => `<button class="go ${alt ? 'alt' : ''}" data-a="${a}">${l}</button>`;
 const help = () => openDlg(`<div class="how"><span>${I.lr}</span>${t('help1')}</div><div class="how"><span>${I.up}</span>${t('help2')}</div><div class="how"><span class="sign">dog</span>${t('help3')}</div>${go('got', t('got'))}`);
-const wordRow = id => { const w = WORDS.find(x => x.id === id), r = READ_ITEMS.find(x => x.id === id), s = r ? { q: r.q + ' ___', a: r.a } : id.startsWith('abc ') ? id[4] : id.startsWith('ph ') ? id.slice(3) : w ? w.id : (SENTENCES.flat().find(x => x.q === id) || { q: id, a: [''] }), text = typeof s === 'string' ? s : s.q.replace('___', s.a[0]); return `<button class="w" data-a="say" data-v="${esc(text)}">${I.snd}<b>${esc(text)}</b><span>${w ? w.tr[L()] : ''}</span></button>`; };
+const wordRow = id => { if (isMul(id)) { const s = factText(id); return `<button class="w" data-a="say" data-own="1" data-v="${s.replace('×', t('times')).replace(' =', ',')}">${I.snd}<b dir="ltr">${s}</b><span></span></button>`; } const w = WORDS.find(x => x.id === id), r = READ_ITEMS.find(x => x.id === id), s = r ? { q: r.q + ' ___', a: r.a } : id.startsWith('abc ') ? id[4] : id.startsWith('ph ') ? id.slice(3) : w ? w.id : (SENTENCES.flat().find(x => x.q === id) || { q: id, a: [''] }), text = typeof s === 'string' ? s : s.q.replace('___', s.a[0]); return `<button class="w" data-a="say" data-v="${esc(text)}">${I.snd}<b>${esc(text)}</b><span>${w ? w.tr[L()] : ''}</span></button>`; };
 function board() {
-  const bad = Object.keys(S.words).filter(k => S.words[k][1] > 0).slice(0, 12), lv = level();
-  openDlg(`<h2>${t('board')}</h2><p style="margin:0 0 12px;color:var(--soft)">${t('boardNote')}</p>${TOPICS.map(k => { const ws = WORDS.filter(w => w.topic === k && w.level <= lv), n = ws.filter(w => known(w.id)).length; return `<div class="prog"><span>${t(k)}</span><i style="--p:${n / ws.length * 100}%"></i><em>${n}/${ws.length}</em></div>`; }).join('')}
+  const bad = Object.keys(S.words).filter(k => S.words[k][1] > 0 && (S.subject === 'both' || isMul(k) === (S.subject === 'mul'))).slice(0, 12), lv = level();
+  const bar = (name, n, all) => `<div class="prog"><span>${name}</span><i style="--p:${n / all * 100}%"></i><em>${n}/${all}</em></div>`, note = k => `<p style="margin:0 0 12px;color:var(--soft)">${t(k)}</p>`;
+  const mul = S.subject === 'en' ? '' : note('mulNote') + [...S.tables].sort((a, b) => a - b).map(a => bar(`<span dir="ltr">× ${a}</span>`, TABLES.slice(0, 10).filter(b => known(factId(a, b))).length, 10)).join('');
+  openDlg(`<h2>${t('board')}</h2>${mul}${S.subject === 'mul' ? '' : (mul ? '<br>' : '') + note('boardNote') + TOPICS.map(k => { const ws = WORDS.filter(w => w.topic === k && w.level <= lv), n = ws.filter(w => known(w.id)).length; return bar(t(k), n, ws.length); }).join('')}
     <h3 style="margin-top:18px">${t('tricky')}</h3>${bad.length ? bad.map(wordRow).join('') : `<p style="margin:0">${t('noTricky')}</p>`}${go('close', t('close'), 1)}<p dir="ltr" style="margin:14px 0 0;font-size:12px;color:var(--soft);text-align:center">3D models by Feral Motion (feralmotion.itch.io) · Microsoft Rocketbox, MIT © Microsoft · Scenery: Poly Haven · Backpack: Google Scanned Objects, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" style="color:inherit">CC BY 4.0</a>, © 2020 Google LLC, reduced in size</p>`);
 }
 const pauseDlg = () => openDlg(`<h2>${t('pause')}</h2>${go('resume', t('resume'))}${go('mute', (S.sound ? I.snd : I.mute) + t('sound'), 1)}${go('quit', t('quit'), 1)}`);
@@ -215,7 +234,7 @@ function hudBar() {
 const GATE = 50; // metres to the gate for a short question
 function ask() {
   const q = run.q = makeQ(run), rd = q.m === 'read'; run.n++; run.picked = false; run.locked = false; run.rise = 0; run.gap = rd ? 26 : gateGap(q); run.qAt = st.dist + run.gap; W.gate.visible = true; q.signs = rd ? ['A', 'B', 'C'].slice(0, q.opts.length) : q.opts; q.signs.forEach((o, i) => W.drawSign(i, o));
-  const spk = q.say && S.sound && synth ? `<button data-a="hear" aria-label="${t('hear')}">${I.snd}</button>` : '';
+  const spk = q.say && S.sound && synth && (q.m !== 'mul' || canRead()) ? `<button data-a="hear" aria-label="${t('hear')}">${I.snd}</button>` : '';
   document.body.classList.toggle('reading', rd); $('q').className = ''; $('q').hidden = false; $('q').scrollTop = 0;
   $('q').innerHTML = `<div class="t">${t(q.title || 'q_' + q.m)}</div>${rd ? `<p class="txt" dir="ltr">${esc(q.text)}</p>` : ''}<div class="m ${q.long ? 's' : ''}">${spk}${q.pic ? show(q.pic) : ''}${q.main ? `<span dir="${q.own ? 'auto' : 'ltr'}">${esc(q.main)}</span>` : ''}</div>${q.note ? `<div class="n">${esc(q.note)}</div>` : ''}`;
   $('ans').innerHTML = q.opts.map((o, i) => `<button data-a="lane" data-v="${i}" class="${q.m === 'pic' ? 'pic' : ''} ${i === run.lane && !rd ? 'on' : ''}" dir="auto"><kbd aria-hidden="true">${i + 1}</kbd>${rd ? `<b>${q.signs[i]}</b>` : ''}${show(o)}</button>`).join('');
@@ -223,8 +242,8 @@ function ask() {
 }
 const show = o => o[0] === '#' ? `<i class="blot" style="background:${o}"></i>` : `<span>${esc(o)}</span>`; // a colour is shown as a flat patch
 // Longer questions get a longer way to the gate: extra time for each word beyond a two-word question.
-function gateGap(q) { const words = s => String(s).trim().split(/\s+/).length, n = words(q.main) + (q.note ? words(q.note) : 0) + q.opts.reduce((s, o) => s + words(o) - 1, 0); return Math.max(GATE, run.v * 4.5) + Math.max(0, n - 2) * (level() <= 2 ? .75 : .55) * run.v; }
-function speakQ(auto) { const q = run && run.q; if (!q || (auto && q.m === 'read' && !sp('read'))) return; const l = []; if (sp('read') && canRead()) l.push(mine(t(q.title || 'q_' + q.m))); if (q.m === 'read') l.push(...q.say.match(/[^.!?]+[.!?]+["']?/g).map(x => en(x.trim()))); else if (q.say) l.push(en(q.say)); else if (sp('read')) l.push(q.own ? mine(q.main) : en(q.after && q.m === 'spell' ? q.after : q.main.replace(/_+/g, ', blank, '))); if (l.length) say(l); }
+function gateGap(q) { const words = s => String(s).trim().split(/\s+/).length, n = (q.m === 'mul' ? 3 : words(q.main)) + (q.note ? words(q.note) : 0) + q.opts.reduce((s, o) => s + words(o) - 1, 0); return Math.max(GATE, run.v * 4.5) + Math.max(0, n - 2) * (level() <= 2 ? .75 : .55) * run.v; }
+function speakQ(auto) { const q = run && run.q; if (!q || (auto && (q.m === 'read' || q.m === 'mul') && !sp('read'))) return; const l = []; if (sp('read') && canRead()) l.push(mine(t(q.title || 'q_' + q.m))); if (q.m === 'read') l.push(...q.say.match(/[^.!?]+[.!?]+["']?/g).map(x => en(x.trim()))); else if (q.say) l.push(voiceOf(q)(q.say)); else if (sp('read')) l.push(q.own ? mine(q.main) : en(q.after && q.m === 'spell' ? q.after : q.main.replace(/_+/g, ', blank, '))); if (l.length) say(l); }
 function place() { // stars and a log on the way to the gate
   const xs = lanes(), li = Math.floor(Math.random() * xs.length), k = run.gap / 80, s0 = (24 + Math.random() * 8) * k; run.items = []; W.stars.concat(W.logs).forEach(o => o.visible = false); if (run.q.m === 'read') return;
   W.stars.forEach((s, i) => { s.visible = i < 6; if (i < 6) run.items.push({ o: s, x: xs[li], at: st.dist + s0 + i * 2.6, y: .85 }); });
@@ -240,8 +259,8 @@ function answer() {
   if (ok) { run.right++; run.streak++; const g = 5 + Math.min(5, run.streak); run.stars += g; s[0]++; s[1] = Math.max(0, s[1] - 1); if (s[2].length < 2 && !s[2].includes(run.start0)) s[2].push(run.start0); if (!s[3].includes(q.m)) s[3].push(q.m); if (earned(q.id)) s[4] = 1; if (q.stage) S.phon[q.stage] = (S.phon[q.stage] || 0) + 1;
     if (q.again && !sp('nolose') && run.hearts < 3) { run.hearts++; heart = true; } FX.ok(); buzz(25); if (!calm()) W.burst(lanes()[i]); }
   else { run.streak = 0; s[0] = 0; s[1] = 2; s[4] = 0; if (!sp('nolose')) run.hearts--; run.retry.push({ at: run.n + 2, q }); if (!run.missed.includes(q.id)) run.missed.push(q.id); FX.bad(); buzz([50, 40, 50]); }
-  $('q').className = ok ? 'ok' : 'bad'; $('q').innerHTML = `<div class="t">${t(ok ? 'yes' : 'no')}${heart ? ` ${ic(I.heart, 'f')} +1` : ''}</div><div class="m ${q.long ? 's' : ''}">${q.pic ? show(q.pic) : ''}<span dir="auto">${esc(q.sol)}</span></div>`; $('ans').innerHTML = ''; hudBar();
-  const w = q.after || q.say; if (w) setTimeout(() => { if (run && run.q === q) say([en(w)]); }, 420); save();
+  $('q').className = ok ? 'ok' : 'bad'; $('q').innerHTML = `<div class="t">${t(ok ? 'yes' : 'no')}${heart ? ` ${ic(I.heart, 'f')} +1` : ''}</div><div class="m ${q.long ? 's' : ''}">${q.pic ? show(q.pic) : ''}<span dir="${q.m === 'mul' ? 'ltr' : 'auto'}">${esc(q.sol)}</span></div>`; $('ans').innerHTML = ''; hudBar();
+  const w = q.after || q.say; if (w) setTimeout(() => { if (run && run.q === q) say([voiceOf(q)(w)]); }, 420); save();
   run.wait = ok ? 1.3 : 2.4; if (S.special) run.wait += .8; if (q.long) run.wait += 1;
 }
 function finish() {
