@@ -183,7 +183,8 @@ const TABS = {
     + (S.subject === 'mul' ? '' : row(t('level'), [0, 1, 2, 3, 4].map(l => opt('level', l, l ? t('lv' + l) : t('auto'), S.level === l)).join(''))
     + row(t('how'), MODES.map(m => m === 'read' && level() < 2 ? opt('mode', m, t('m_read'), false, 'disabled aria-describedby="readLater"') : opt('mode', m, t('m_' + m), S.modes.includes(m))).join('') + (level() < 2 ? `<p id="readLater" style="margin:2px 0 0;width:100%">${t('readLater')}</p>` : ''))
     + row(t('topics'), opt('topic', 'all', t('all'), S.topics.length === TOPICS.length) + TOPICS.map(k => opt('topic', k, t(k), S.topics.includes(k))).join('')))
-    + row(t('pace'), [1, 2, 3].map(p => opt('pace', p, t('p' + p), S.pace === p)).join('')) + row(t('place'), Object.keys(THEMES).map(k => opt('place', k, t(k), S.place === k)).join('')),
+    + row(t('pace'), [1, 2, 3].map(p => opt('pace', p, t('p' + p), S.pace === p)).join('')) + row(t('place'), Object.keys(THEMES).filter(k => !THEMES[k].place).map(k => opt('place', k, t(k), S.place === k)).join(''))
+    + tiles(t('world'), Object.keys(PLACES).map(k => `<button class="o tile view" data-a="place" data-v="${k}" aria-pressed="${S.place === k}"><i style="background-image:url(data:image/webp;base64,${PLACES[k].pic})"></i>${t(k)}</button>`).join(''), 3),
   wear: () => Object.keys(WEAR).map(slot => tiles(t(slot), WEAR[slot].map(k => { const own = k === 'none' || S.owned.includes(k); return `<button class="o tile ${own ? '' : 'lock'}" data-a="wear" data-slot="${slot}" data-v="${k}" aria-pressed="${S[slot] === k}">${tile(k)}${t(k)}${own ? '' : `<small>${I.star}${PRICE[k]}</small>`}</button>`; }).join(''), Math.max(4, WEAR[slot].length))).join('') + row(t('shirt'), sw('shirt', SHIRTS, S.shirt)),
 };
 function drawMenu(keep) {
@@ -343,7 +344,7 @@ async function boot() {
   $('loadT').textContent = t('load'); document.documentElement.dir = LANGS[L()].rtl ? 'rtl' : 'ltr'; await tick();
   try { R = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' }); } catch (e) { $('loadT').textContent = t('nogl'); $('loadP').hidden = $('cheer').hidden = true; return; }
   R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.38; scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(32, 1, .1, 900);
-  loadP(25); await tick(); try { await loadPhotos(); } catch (e) {} W = new World(R, scene); loadP(65); await tick(); W.setTheme(S.place); try { await Promise.race([Promise.all([document.fonts.load('700 40px Rubik', 'אAءЯ'), document.fonts.load('500 16px Rubik', 'אAءЯ')]), new Promise(r => setTimeout(r, 2500))]); } catch (e) {}
+  loadP(25); await tick(); try { await loadPhotos(); } catch (e) {} W = new World(R, scene); loadP(65); await tick(); await W.setTheme(S.place); try { await Promise.race([Promise.all([document.fonts.load('700 40px Rubik', 'אAءЯ'), document.fonts.load('500 16px Rubik', 'אAءЯ')]), new Promise(r => setTimeout(r, 2500))]); } catch (e) {}
   refreshHero(); loadP(90); await hero.userData.ready; await tick(); layout(); $('menu').hidden = false; drawMenu(); step(.016); R.render(scene, cam); await new Promise(r => setTimeout(r, 2200 - (performance.now() - CHEER_AT))); $('load').hidden = true; // time to read the sentence
   requestAnimationFrame(frame);
 }

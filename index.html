@@ -46,6 +46,7 @@ h1{margin:0;font-size:32px;line-height:1.05;font-weight:700;flex:1}
 .row p{margin:0 0 10px;color:var(--soft);font-weight:400}
 input[type=text],.row select{width:100%;min-height:48px;padding:0 14px;border-radius:12px;border:2px solid var(--line);background:#fff;font-size:18px;user-select:text;-webkit-user-select:text}
 .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tile.view i{background-size:cover;background-position:center;aspect-ratio:4/3}
 .opts{display:flex;flex-wrap:wrap;gap:7px}
 .o{min-height:44px;padding:6px 14px;border-radius:12px;background:var(--field);border:2px solid transparent;line-height:1.2}
 .o[aria-pressed=true]{background:var(--deep);color:#fff}
@@ -192,6 +193,7 @@ input[type=text],.row select{width:100%;min-height:48px;padding:0 14px;border-ra
 <script src="world.js"></script>
 <script src="models.js"></script>
 <script src="faces.js"></script>
+<script src="places.js"></script>
 <script src="hero.js"></script>
 <script src="game.js"></script>
 <script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>

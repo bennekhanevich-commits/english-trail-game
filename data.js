@@ -279,6 +279,13 @@ p1|רגוע|هادئ|Спокойный|Tranquilo|Calmo|Tranquille|Calmo|Ruhig
 p2|רגיל|عادي|Обычный|Normal|Normal|Normal|Normale|Normal
 p3|מהיר|سريع|Быстрый|Rápido|Rápido|Rapide|Veloce|Schnell
 place|איפה רצים|أين نركض|Где бежим|Dónde correr|Onde correr|Où courir|Dove si corre|Wo wir laufen
+world|מקומות אמיתיים בעולם|أماكن حقيقية في العالم|Настоящие места мира|Lugares reales del mundo|Lugares reais do mundo|Lieux réels du monde|Luoghi reali del mondo|Echte Orte der Welt
+rome|הקולוסיאום, רומא|الكولوسيوم، روما|Колизей, Рим|Coliseo, Roma|Coliseu, Roma|Colisée, Rome|Colosseo, Roma|Kolosseum, Rom
+venice|כיכר סן מרקו, ונציה|ساحة سان ماركو، البندقية|Площадь Сан-Марко, Венеция|Plaza de San Marcos, Venecia|Praça São Marcos, Veneza|Place Saint-Marc, Venise|Piazza San Marco, Venezia|Markusplatz, Venedig
+beijing|שער ג׳נגיאנג, בייג׳ינג|بوابة تشنغيانغ، بكين|Ворота Чжэнъянмэнь, Пекин|Puerta Zhengyang, Pekín|Portão Zhengyang, Pequim|Porte Zhengyang, Pékin|Porta Zhengyang, Pechino|Zhengyang-Tor, Peking
+capetown|הר השולחן, קייפטאון|جبل الطاولة، كيب تاون|Столовая гора, Кейптаун|Montaña de la Mesa, Ciudad del Cabo|Montanha da Mesa, Cidade do Cabo|Montagne de la Table, Le Cap|Table Mountain, Città del Capo|Tafelberg, Kapstadt
+alps|האלפים, שווייץ|جبال الألب، سويسرا|Альпы, Швейцария|Alpes, Suiza|Alpes, Suíça|Alpes, Suisse|Alpi, Svizzera|Alpen, Schweiz
+sicily|חוף מונדלו, סיציליה|شاطئ مونديلو، صقلية|Пляж Монделло, Сицилия|Playa de Mondello, Sicilia|Praia de Mondello, Sicília|Plage de Mondello, Sicile|Spiaggia di Mondello, Sicilia|Strand von Mondello, Sizilien
 park|פארק|حديقة|Парк|Parque|Parque|Parc|Parco|Park
 autumn|סתיו|خريف|Осень|Otoño|Outono|Automne|Autunno|Herbst
 winter|שלג|ثلج|Зима|Nieve|Neve|Neige|Neve|Schnee

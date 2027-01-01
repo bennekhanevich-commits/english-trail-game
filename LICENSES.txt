@@ -26,5 +26,5 @@ SOFTWARE.
 
 Three.js r160, MIT License, Copyright 2010-2023 Three.js Authors (https://github.com/mrdoob/three.js/blob/r160/LICENSE)
 Labrador: Feral Motion (https://feralmotion.itch.io), used as part of this game. Its files may not be resold or redistributed.
-Scenery, fabrics, safari hat and glasses: Poly Haven (https://polyhaven.com), CC0.
+Scenery, the photos of real places, fabrics, safari hat and glasses: Poly Haven (https://polyhaven.com), CC0.
 Backpack: Olive Kids Dinosaur Land Sidekick Backpack, Google Scanned Objects, Copyright 2020 Google LLC, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), reduced in size.
